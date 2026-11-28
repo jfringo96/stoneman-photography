@@ -758,6 +758,8 @@ body.home-page .featured-item {
     font-weight: 500;
 }
 
+.lightbox-meta .meta-extra { font-size: inherit; color: inherit; font-weight: inherit; }
+
 .lightbox-meta .meta-value {
     font-size: 0.85rem;
     color: rgba(255,255,255,0.85);
@@ -1092,6 +1094,9 @@ body.home-page .featured-item {
 .lay-figure { margin: 0; }
 .lay-figure img { display: block; width: 100%; height: auto; border-radius: var(--radius); }
 .lay-zoom img { cursor: zoom-in; }
+.lay-bnr.lay-zoom { cursor: zoom-in; }
+.lay-bnr.lay-zoom .lay-bn-text { pointer-events: none; }
+.lay-bnr.lay-zoom .lay-bn-text a { pointer-events: auto; }
 .lay-crop-square   img { aspect-ratio: 1 / 1;  object-fit: cover; }
 .lay-crop-landscape img { aspect-ratio: 3 / 2; object-fit: cover; }
 .lay-crop-portrait img { aspect-ratio: 4 / 5;  object-fit: cover; }
@@ -1618,13 +1623,41 @@ footer a:hover {
         font-size: 1.1rem;
     }
 
-    /* Lightbox metadata stacks tighter on mobile */
+    /* Lightbox camera details on phones: two short lines with no labels,
+       camera / lens / date on the first and the exposure plus print ratio
+       on the second, so the photo keeps the room. */
     .lightbox-meta {
-        gap: 1rem;
+        gap: 0.1rem 0;
+        padding: 0.25rem 0.4rem;
+        line-height: 1.45;
+        width: 100vw;           /* use the full screen width, not just the photo's */
+        box-sizing: border-box;
     }
-
-    .lightbox-meta .meta-value {
-        font-size: 0.75rem;
+    .lightbox-meta::after {
+        content: ''; flex-basis: 100%; height: 0; order: 4;
+    }
+    .lightbox-meta .meta-item { flex-direction: row; align-items: baseline; gap: 0.25em; white-space: nowrap; }
+    .lightbox-meta .meta-label { display: none; }
+    .lightbox-meta .meta-value { font-size: 0.7rem; letter-spacing: 0; }
+    .lightbox-meta .meta-item::before { content: '\00b7'; font-size: 0.7rem; color: rgba(255,255,255,0.35); margin: 0 0.4em; }
+    .lightbox-meta .m-camera { order: 1; }
+    .lightbox-meta .m-lens { order: 2; }
+    .lightbox-meta .m-date { order: 3; }
+    .lightbox-meta .m-focal { order: 5; }
+    .lightbox-meta .m-aperture { order: 6; }
+    .lightbox-meta .m-shutter { order: 7; }
+    .lightbox-meta .m-iso { order: 8; }
+    .lightbox-meta .m-ratio { order: 9; }
+    .lightbox-meta .m-camera::before, .lightbox-meta .m-focal::before { content: none; }
+    .lightbox-meta .m-iso .meta-label, .lightbox-meta .m-ratio .meta-label {
+        display: inline; font-size: 0.6rem; letter-spacing: 1px;
+    }
+    .lightbox-meta .m-ratio .meta-label { font-size: 0; }
+    .lightbox-meta .m-ratio .meta-label::after { content: 'Print'; font-size: 0.6rem; }
+    .lightbox-meta .meta-extra { display: none; }
+    @media (max-width: 380px) {
+        .lightbox-meta .meta-value, .lightbox-meta .meta-item::before { font-size: 0.64rem; }
+        .lightbox-meta .meta-item::before { margin: 0 0.3em; }
     }
 
     /* --- Grids --- */
