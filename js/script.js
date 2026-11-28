@@ -652,8 +652,10 @@ function layBanner(b, alt, pagePx) {
     if (!b.src) return '';
     var full = b.src.indexOf('images/Thumb/') === 0 ? b.src.replace('images/Thumb/', 'images/Full res/') : '';
     var shade = Math.max(0, Math.min(0.8, parseFloat(b.shade == null ? 0.35 : b.shade) || 0));
-    return '<div class="lay-bnr lay-crop-' + (b.crop || 'wide') + ' lay-bn-' + (b.place || 'center') + '" style="--shade:' + shade + '">' +
-               '<img src="' + encodeURI(b.src) + '"' +
+    // Clicking a banner opens its photo in the viewer like any other photo
+    // (the words on top let clicks through to it).
+    return '<div class="lay-bnr lay-zoom lay-crop-' + (b.crop || 'wide') + ' lay-bn-' + (b.place || 'center') + '" style="--shade:' + shade + '">' +
+               '<img src="' + encodeURI(b.src) + '" data-full="' + encodeURI(full || b.src) + '"' +
                    (full ? ' srcset="' + encodeURI(b.src) + ' 1000w, ' + encodeURI(full) + ' 2400w" sizes="(max-width: 700px) 100vw, ' + Math.round(pagePx * (b.w || 12) / 12) + 'px"' : '') +
                    ' alt="' + esc(b.title || alt) + '" loading="lazy">' +
                '<div class="lay-bn-text">' +
@@ -736,6 +738,24 @@ function itemBodyHTML(item, alt) {
     return isLayoutV2(item) ? layoutToHTML(item, alt) : blocksToHTML(asBlocks(item), alt);
 }
 
+/* The camera details under a photo in either lightbox. Each item carries its
+   kind (m-camera, m-iso...) so phones can show them as two short lines:
+   camera, lens and date, then the exposure and print ratio. */
+var LIGHTBOX_META = [['camera', 'Camera'], ['lens', 'Lens'], ['focal', 'Focal'],
+                     ['shutter', 'Shutter'], ['aperture', 'Aperture'], ['iso', 'ISO'], ['date', 'Date']];
+function lightboxMetaItems(data) {
+    return LIGHTBOX_META.filter(function (m) { return data[m[0]]; }).map(function (m) {
+        return '<div class="meta-item m-' + m[0] + '"><span class="meta-label">' + m[1] + '</span>' +
+               '<span class="meta-value">' + esc(String(data[m[0]])) + '</span></div>';
+    }).join('');
+}
+/* "2:1 (panoramic) landscape": the bracketed part is dropped on phones. */
+function lightboxRatioItem(text) {
+    var m = /^(.*?)( \([^)]*\))(.*)$/.exec(text);
+    var value = m ? esc(m[1]) + '<span class="meta-extra">' + esc(m[2]) + '</span>' + esc(m[3]) : esc(text);
+    return '<div class="meta-item m-ratio"><span class="meta-label">Print ratio</span><span class="meta-value">' + value + '</span></div>';
+}
+
 /* Click a photo in a post or project to see it large; arrows, keys and
    swipes step through that page's photos. It looks and behaves like the
    Portfolio lightbox: the full-size photo loads out of sight and fades in,
@@ -760,13 +780,8 @@ function initLayoutViewer() {
         var title = caption || (data && data.title) || '';
         if (title) html += '<div class="lightbox-title">' + esc(title) + '</div>';
         if (data) {
-            var items = [['Camera', data.camera], ['Lens', data.lens], ['Focal', data.focal], ['Shutter', data.shutter],
-                         ['Aperture', data.aperture], ['ISO', data.iso], ['Date', data.date]].filter(function (m) { return m[1]; });
-            if (items.length) {
-                html += '<div class="lightbox-meta">' + items.map(function (m) {
-                    return '<div class="meta-item"><span class="meta-label">' + m[0] + '</span><span class="meta-value">' + esc(m[1]) + '</span></div>';
-                }).join('') + '</div>';
-            }
+            var items = lightboxMetaItems(data);
+            if (items) html += '<div class="lightbox-meta">' + items + '</div>';
         }
         return html;
     }
@@ -800,7 +815,7 @@ function initLayoutViewer() {
             var ratio = printRatio(full.naturalWidth, full.naturalHeight);
             if (ratio && photoData[fileOf(img.getAttribute('src'))]) {
                 var meta = content.querySelector('.lightbox-meta');
-                if (meta) meta.insertAdjacentHTML('beforeend', '<div class="meta-item"><span class="meta-label">Print ratio</span><span class="meta-value">' + ratio + '</span></div>');
+                if (meta) meta.insertAdjacentHTML('beforeend', lightboxRatioItem(ratio));
             }
             content.style.transition = 'opacity 0.4s ease';
             content.style.opacity = '1';
@@ -850,9 +865,10 @@ function initLayoutViewer() {
         var img = e.target.closest && e.target.closest('.lay-zoom img');
         if (!img) return;
         if (!box) build();
-        // Step through the photos of this one post/project only, skipping any
-        // hidden at this screen size and repeats (a carousel's own copies).
-        var page = img.closest('.lay-page');
+        // Step through the photos of this one post/project only (a project's
+        // cover photo included), skipping any hidden at this screen size and
+        // repeats (a carousel's own copies).
+        var page = img.closest('.project-detail') || img.closest('.lay-page');
         var seen = {};
         list = Array.prototype.slice.call(page.querySelectorAll('.lay-zoom img')).filter(function (el) {
             if (el.offsetParent === null && el !== img) return false;
@@ -1004,8 +1020,9 @@ function populateProjectDetail(projects) {
     // The layout editor can turn the cover off at the top of the page (it
     // still shows on the Projects page card).
     if (cover && !(isLayoutV2(project) && project.layout.cover === false)) {
-        html += '<img class="project-cover" src="' + encodeURI(cover) +
-                '" alt="' + esc(project.title) + '">';
+        var coverFull = cover.indexOf('images/Thumb/') === 0 ? cover.replace('images/Thumb/', 'images/Full res/') : cover;
+        html += '<div class="lay-zoom project-cover-zoom"><img class="project-cover" src="' + encodeURI(cover) +
+                '" data-full="' + encodeURI(coverFull) + '" alt="' + esc(project.title) + '"></div>';
     }
 
     html += '<div class="project-body blog-post">' +
@@ -1367,15 +1384,7 @@ function initInteractivity() {
         html += '<div class="lightbox-title">' + data.title + '</div>';
 
         // Metadata bar
-        html += '<div class="lightbox-meta">';
-        html += '<div class="meta-item"><span class="meta-label">Camera</span><span class="meta-value">' + data.camera + '</span></div>';
-        html += '<div class="meta-item"><span class="meta-label">Lens</span><span class="meta-value">' + data.lens + '</span></div>';
-        html += '<div class="meta-item"><span class="meta-label">Focal</span><span class="meta-value">' + data.focal + '</span></div>';
-        html += '<div class="meta-item"><span class="meta-label">Shutter</span><span class="meta-value">' + data.shutter + '</span></div>';
-        html += '<div class="meta-item"><span class="meta-label">Aperture</span><span class="meta-value">' + data.aperture + '</span></div>';
-        html += '<div class="meta-item"><span class="meta-label">ISO</span><span class="meta-value">' + data.iso + '</span></div>';
-        html += '<div class="meta-item"><span class="meta-label">Date</span><span class="meta-value">' + data.date + '</span></div>';
-        html += '</div>';
+        html += '<div class="lightbox-meta">' + lightboxMetaItems(data) + '</div>';
 
         return html;
     }
@@ -1419,11 +1428,7 @@ function initInteractivity() {
             meta.className = 'lightbox-meta';
             lightboxContent.appendChild(meta);
         }
-        var item = document.createElement('div');
-        item.className = 'meta-item';
-        item.innerHTML = '<span class="meta-label">Print ratio</span><span class="meta-value"></span>';
-        item.lastChild.textContent = text;
-        meta.appendChild(item);
+        meta.insertAdjacentHTML('beforeend', lightboxRatioItem(text));
     }
 
     // Returns the items to cycle through in the lightbox.
