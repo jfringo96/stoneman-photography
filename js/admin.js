@@ -1509,7 +1509,7 @@ function openPostForm(index) {
     var post = (index === null) ? { title: '', date: formatDate(new Date()), blocks: [] } : state.content.blog[index];
     editForm = {
         kind: 'blog', index: index, blocks: postToEditBlocks(post), layout: editLayoutFor(post),
-        sel: null, undo: [], redo: [], view: 'laptop', perRow: 1
+        sel: null, undo: [], redo: [], view: 'laptop', perRow: 1, noPanel: leNoPanelPref()
     };
 
     $('postFormHolder').innerHTML =
@@ -1696,11 +1696,17 @@ function richPlain(paras) {
 }
 
 var LE_PAGE_PX = { standard: 800, wide: 1100, full: 1408 };
-/* The Laptop preview shows the page as it sits on a typical 1440px-wide
-   laptop screen, scaled down to fit the editor, so the three page widths
-   look as different here as they do on the site. Extra wide fills the
-   screen edge to edge (less a 16px margin each side). */
-var LE_LAPTOP_PX = 1440;
+/* The Laptop preview draws the page at exactly the width it has on the
+   live site on this screen (the same sums as the site's CSS), with the
+   same text sizes, then shrinks the whole thing to fit the editor if it
+   has to. So photos and text wrap exactly as they will on the site. */
+function leNoPanelPref() { try { return localStorage.getItem('sp_layout_nopanel') === '1'; } catch (e) { return false; } }
+function lePagePx(width) {
+    var vw = window.innerWidth;
+    if (width === 'full') return vw - 32;                 // calc(100vw - 2rem)
+    if (width === 'wide') return Math.min(1100, vw - 64);   // min(1100px, calc(100vw - 4rem))
+    return Math.min(800, vw - 64);
+}
 var leResizeTimer = null;
 window.addEventListener('resize', function () {
     clearTimeout(leResizeTimer);
@@ -2045,7 +2051,10 @@ function renderLayoutBar() {
         (editForm.kind === 'project'
             ? '<div class="le-set"><span>Title above page</span>' + leSeg('title', [['true', 'Show', 'The project title and subtitle above everything'], ['false', 'Hide', 'Hide them, e.g. when a banner at the top already shows the title']], String(L.title !== false), 'lprop') + '</div>'
             : '') +
-        '<div class="le-set le-set-right"><span>Preview</span>' +
+        '<div class="le-set le-set-right">' +
+            '<button type="button" class="le-icon le-paneltoggle" id="lePanelToggle" title="' + (editForm.noPanel ? 'Show the settings panel' : 'Hide the settings panel to give the page more room') + '">' +
+                (editForm.noPanel ? 'Show panel' : 'Hide panel') + '</button>' +
+            '<span>Preview</span>' +
             leSeg('view', [['laptop', 'Laptop'], ['tablet', 'Tablet'], ['phone', 'Phone']], editForm.view, 'view') +
             '<button type="button" class="le-icon" id="leUndo" title="Undo (Ctrl+Z)"' + (editForm.undo.length ? '' : ' disabled') + '>↶</button>' +
             '<button type="button" class="le-icon" id="leRedo" title="Redo (Ctrl+Shift+Z)"' + (editForm.redo.length ? '' : ' disabled') + '>↷</button>' +
@@ -2061,6 +2070,11 @@ function renderLayoutBar() {
             renderBlocks();
         });
     });
+    $('lePanelToggle').addEventListener('click', function () {
+        editForm.noPanel = !editForm.noPanel;
+        try { localStorage.setItem('sp_layout_nopanel', editForm.noPanel ? '1' : ''); } catch (e) {}
+        renderBlocks();
+    });
     bar.querySelectorAll('[data-view]').forEach(function (bt) {
         bt.addEventListener('click', function () { editForm.view = this.getAttribute('data-val'); renderBlocks(); });
     });
@@ -2068,9 +2082,9 @@ function renderLayoutBar() {
     var v = editForm.view;
     if (v === 'laptop') {
         note.className = 'le-viewnote';
-        note.innerHTML = '<span>Laptop preview: the page as it sits on a typical laptop screen, scaled to fit here. ' +
+        note.innerHTML = '<span>Laptop preview: exactly as the page looks on this screen, photos and text wrapping just as they will on the site. ' +
             ({ standard: '<b>Standard</b> is the width of the site\'s text column.', wide: '<b>Wide</b> spreads out past the text column.',
-               full: '<b>Extra wide</b> fills the screen edge to edge.' })[L.width] + '</span>';
+               full: '<b>Extra wide</b> fills the screen edge to edge.' })[L.width] + '<span id="leZoomNote"></span></span>';
     } else {
         var on = !!(L.custom && L.custom[v]);
         note.className = 'le-viewnote' + (on ? ' le-custom-on' : '');
@@ -2149,13 +2163,26 @@ function renderBlocks() {
     var view = editForm.view;
     $('leStage').className = 'le-stage le-view-' + view + (leWProp() ? '' : ' le-auto');
     canvas.className = 'le-canvas lay-gap-' + L.gap + (L.corners === 'square' ? ' lay-square' : '');
+    var stage = $('leStage');
+    if (stage.parentNode) stage.parentNode.classList.toggle('le-noins', !!editForm.noPanel);
+    var cs = getComputedStyle(stage);
+    var stageW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     if (view === 'laptop') {
-        var stageW = $('leStage').clientWidth - 42;   // less the stage padding and border
-        var scale = Math.min(1, stageW / LE_LAPTOP_PX);
-        canvas.style.maxWidth = Math.floor((LE_PAGE_PX[L.width] || 800) * scale) + 'px';
+        var pageW = lePagePx(L.width);
+        var zoom = Math.min(1, stageW / pageW);
+        canvas.style.width = pageW + 'px';
+        canvas.style.maxWidth = 'none';
+        canvas.style.zoom = zoom < 0.995 ? zoom : '';
+        var zn = $('leZoomNote');
+        if (zn) zn.textContent = zoom < 0.995
+            ? ' Shown at ' + Math.round(zoom * 100) + '% to fit' + (editForm.noPanel ? '' : ' (hide the panel to see it bigger)') + '.'
+            : ' Shown at full size.';
     } else {
+        canvas.style.width = '';
         canvas.style.maxWidth = LE_VIEW_PX[view] + 'px';
+        canvas.style.zoom = '';
     }
+
 
     var rows = leRows();
     if (!rows.length) {
@@ -3200,8 +3227,10 @@ function leResizeStart(e) {
     leSelect(id);
     if (!prop) return;
     var row = cell.parentNode;
-    var gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-    var colW = (row.clientWidth + gap) / 12;
+    var rowRect = row.getBoundingClientRect();
+    var z = row.clientWidth ? rowRect.width / row.clientWidth : 1;   // the preview may be shrunk to fit
+    var gap = (parseFloat(getComputedStyle(row).columnGap) || 0) * z;
+    var colW = (rowRect.width + gap) / 12;
     var left = cell.getBoundingClientRect().left;
     var startW = leEffW(b), w = startW;
     var label = cell.querySelector('.le-wl');
@@ -4365,7 +4394,7 @@ function openProjectForm(index) {
         : state.content.projects[index];
     editForm = {
         kind: 'project', index: index, blocks: postToEditBlocks(proj), layout: editLayoutFor(proj),
-        cover: proj.cover || '', sel: null, undo: [], redo: [], view: 'laptop', perRow: 2
+        cover: proj.cover || '', sel: null, undo: [], redo: [], view: 'laptop', perRow: 2, noPanel: leNoPanelPref()
     };
     // The cover used to sit above the page on its own, with no settings.
     // Now it is an ordinary photo block at the top that can be resized,
