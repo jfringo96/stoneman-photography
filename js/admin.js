@@ -1728,6 +1728,7 @@ function editLayoutFor(item) {
         out[k] = L[k] !== undefined ? L[k] : LE_DEFAULT_LAYOUT[k];
     });
     out.v = 2;
+    if (out.width === 'full') out.width = 'wide';   // Extra wide was retired (Nov 2026)
     out.custom = { tablet: !!(L.custom && L.custom.tablet), phone: !!(L.custom && L.custom.phone) };
     return out;
 }
@@ -2041,7 +2042,7 @@ function renderLayoutBar() {
     var L = editForm.layout;
     bar.innerHTML =
         '<div class="le-set"><span>Page width</span>' +
-            leSeg('width', [['standard', 'Standard', 'Same width as the text column (800px)'], ['wide', 'Wide', 'Up to 1100px'], ['full', 'Extra wide', 'Fills the screen, edge to edge']], L.width, 'lprop') + '</div>' +
+            leSeg('width', [['standard', 'Standard', 'Same width as the text column (800px)'], ['wide', 'Wide', 'Up to 1100px']], L.width, 'lprop') + '</div>' +
         '<div class="le-set"><span>Spacing</span>' +
             leSeg('gap', [['none', 'None'], ['tight', 'Tight'], ['normal', 'Normal'], ['roomy', 'Roomy']], L.gap, 'lprop') + '</div>' +
         '<div class="le-set"><span>Rows</span>' +
@@ -2777,7 +2778,7 @@ var LE_TEMPLATES = {
     },
     showcase: {
         name: 'Photo showcase', desc: 'Lead photo, a short intro, a 3-across grid and a carousel. Mostly pictures.',
-        layout: { width: 'full', gap: 'tight' },
+        layout: { width: 'wide', gap: 'tight' },
         blocks: [
             { type: 'image', w: 12, crop: 'wide' },
             { type: 'text', w: 8, align: 'center', text: 'A short introduction to the set.' },
