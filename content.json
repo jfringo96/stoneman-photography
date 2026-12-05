@@ -15,6 +15,19 @@
   ],
   "portfolio": [
     {
+      "filename": "in-formation.jpg",
+      "title": "In Formation",
+      "category": "wildlife",
+      "featured": false,
+      "camera": "OM System OM-1 Mark II",
+      "lens": "Olympus 300mm F4.0",
+      "focal": "300mm",
+      "shutter": "1/3200",
+      "aperture": "f/4",
+      "iso": "640",
+      "date": "20 Nov 2026"
+    },
+    {
       "filename": "fox.jpg",
       "title": "Fox",
       "category": "wildlife",
