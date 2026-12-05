@@ -1004,7 +1004,11 @@
       "shutter": "1/1600",
       "aperture": "f/4",
       "iso": "2000",
-      "date": "14 Nov 2026"
+      "date": "14 Nov 2026",
+      "categories": [
+        "the-brecon-beacons",
+        "landscape"
+      ]
     },
     {
       "filename": "shells-8.jpg",
@@ -1344,6 +1348,7 @@
       "Autumn-Glow.jpg"
     ],
     "landscape": [
+      "the-brecon-beacons-14.jpg",
       "Blended-Sunrise.jpg",
       "HMS-Belfast.jpg",
       "Golden-Thames.jpg",
