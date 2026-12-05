@@ -15,17 +15,17 @@
   ],
   "portfolio": [
     {
-      "filename": "spiderlings.jpg",
-      "title": "Spiderlings",
+      "filename": "Eyes.jpg",
+      "title": "Eyes",
       "category": "insects-and-small-things",
-      "featured": false,
+      "featured": true,
       "camera": "OM System OM-1 Mark II",
-      "lens": "OM 12-40mm F2.8 II",
-      "focal": "40mm",
-      "shutter": "1/8000",
-      "aperture": "f/2.8",
-      "iso": "200",
-      "date": "1 May 2026"
+      "lens": "OM 60mm F2.8 Macro",
+      "focal": "60mm",
+      "shutter": "1/250",
+      "aperture": "f/3.5",
+      "iso": "2500",
+      "date": "14 Jul 2026"
     },
     {
       "filename": "Over-the-Shoulder.jpg",
@@ -67,19 +67,6 @@
       "date": "5 Apr 2026"
     },
     {
-      "filename": "Eyes.jpg",
-      "title": "Eyes",
-      "category": "insects-and-small-things",
-      "featured": true,
-      "camera": "OM System OM-1 Mark II",
-      "lens": "OM 60mm F2.8 Macro",
-      "focal": "60mm",
-      "shutter": "1/250",
-      "aperture": "f/3.5",
-      "iso": "2500",
-      "date": "14 Jul 2026"
-    },
-    {
       "filename": "spotlight.jpg",
       "title": "Spotlight",
       "category": "insects-and-small-things",
@@ -91,6 +78,19 @@
       "aperture": "f/2.8",
       "iso": "1000",
       "date": "12 Jul 2026"
+    },
+    {
+      "filename": "Blue-Dragonfly.jpg",
+      "title": "Blue Dragonfly",
+      "category": "insects-and-small-things",
+      "featured": false,
+      "camera": "OM System OM-5",
+      "lens": "OM 100-400mm F5.0-6.3",
+      "focal": "400mm",
+      "shutter": "1/1000",
+      "aperture": "f/6.3",
+      "iso": "1000",
+      "date": "26 Aug 2025"
     },
     {
       "filename": "Lone-Squirrel.jpg",
@@ -223,43 +223,56 @@
       "date": "1 Feb 2026"
     },
     {
-      "filename": "Blue-Dragonfly.jpg",
-      "title": "Blue Dragonfly",
+      "filename": "Head-On.jpg",
+      "title": "Head-On",
       "category": "insects-and-small-things",
       "featured": false,
       "camera": "OM System OM-5",
       "lens": "OM 100-400mm F5.0-6.3",
       "focal": "400mm",
-      "shutter": "1/1000",
+      "shutter": "1/1600",
       "aperture": "f/6.3",
-      "iso": "1000",
-      "date": "26 Aug 2025"
+      "iso": "640",
+      "date": "2 Sep 2025"
     },
     {
-      "filename": "Buzzing-off.jpg",
-      "title": "Buzzing Off",
+      "filename": "iridescent-flight.jpg",
+      "title": "Iridescent flight",
       "category": "insects-and-small-things",
       "featured": false,
       "camera": "OM System OM-5",
       "lens": "OM 100-400mm F5.0-6.3",
       "focal": "400mm",
-      "shutter": "1/2000",
+      "shutter": "1/1600",
       "aperture": "f/6.3",
-      "iso": "1000",
-      "date": "17 Jan 2026"
+      "iso": "400",
+      "date": "2 Sep 2025"
     },
     {
-      "filename": "Damp-Start.jpg",
-      "title": "Damp Start",
+      "filename": "spiderlings.jpg",
+      "title": "Spiderlings",
       "category": "insects-and-small-things",
       "featured": false,
-      "camera": "OM System OM-5",
+      "camera": "OM System OM-1 Mark II",
       "lens": "OM 12-40mm F2.8 II",
       "focal": "40mm",
-      "shutter": "1/1000",
-      "aperture": "f/6.3",
-      "iso": "1600",
-      "date": "27 Aug 2025"
+      "shutter": "1/8000",
+      "aperture": "f/2.8",
+      "iso": "200",
+      "date": "1 May 2026"
+    },
+    {
+      "filename": "ladybird.jpg",
+      "title": "Ladybird",
+      "category": "insects-and-small-things",
+      "featured": false,
+      "camera": "OM System OM-1 Mark II",
+      "lens": "Olympus 300mm F4.0",
+      "focal": "300mm",
+      "shutter": "1/1250",
+      "aperture": "f/4",
+      "iso": "1000",
+      "date": "8 Jun 2026"
     },
     {
       "filename": "bug-eyed.jpg",
@@ -273,19 +286,6 @@
       "aperture": "f/4.5",
       "iso": "800",
       "date": "14 Jul 2026"
-    },
-    {
-      "filename": "Head-On.jpg",
-      "title": "Head-On",
-      "category": "insects-and-small-things",
-      "featured": false,
-      "camera": "OM System OM-5",
-      "lens": "OM 100-400mm F5.0-6.3",
-      "focal": "400mm",
-      "shutter": "1/1600",
-      "aperture": "f/6.3",
-      "iso": "640",
-      "date": "2 Sep 2025"
     },
     {
       "filename": "barn-owl.jpg",
@@ -314,8 +314,8 @@
       "date": "28 Jan 2026"
     },
     {
-      "filename": "iridescent-flight.jpg",
-      "title": "Iridescent flight",
+      "filename": "Nectar.jpg",
+      "title": "Nectar",
       "category": "insects-and-small-things",
       "featured": false,
       "camera": "OM System OM-5",
@@ -323,8 +323,8 @@
       "focal": "400mm",
       "shutter": "1/1600",
       "aperture": "f/6.3",
-      "iso": "400",
-      "date": "2 Sep 2025"
+      "iso": "1250",
+      "date": "17 Jan 2026"
     },
     {
       "filename": "mandarin-mirror.jpg",
@@ -379,16 +379,16 @@
       "date": "21 Nov 2025"
     },
     {
-      "filename": "Nectar.jpg",
-      "title": "Nectar",
+      "filename": "Buzzing-off.jpg",
+      "title": "Buzzing Off",
       "category": "insects-and-small-things",
       "featured": false,
       "camera": "OM System OM-5",
       "lens": "OM 100-400mm F5.0-6.3",
       "focal": "400mm",
-      "shutter": "1/1600",
+      "shutter": "1/2000",
       "aperture": "f/6.3",
-      "iso": "1250",
+      "iso": "1000",
       "date": "17 Jan 2026"
     },
     {
@@ -405,17 +405,17 @@
       "date": "10 Jan 2025"
     },
     {
-      "filename": "ladybird.jpg",
-      "title": "Ladybird",
+      "filename": "Damp-Start.jpg",
+      "title": "Damp Start",
       "category": "insects-and-small-things",
       "featured": false,
-      "camera": "OM System OM-1 Mark II",
-      "lens": "Olympus 300mm F4.0",
-      "focal": "300mm",
-      "shutter": "1/1250",
-      "aperture": "f/4",
-      "iso": "1000",
-      "date": "8 Jun 2026"
+      "camera": "OM System OM-5",
+      "lens": "OM 12-40mm F2.8 II",
+      "focal": "40mm",
+      "shutter": "1/1000",
+      "aperture": "f/6.3",
+      "iso": "1600",
+      "date": "27 Aug 2025"
     },
     {
       "filename": "Above-the-Trees.jpg",
