@@ -15,6 +15,19 @@
   ],
   "portfolio": [
     {
+      "filename": "fox.jpg",
+      "title": "Fox",
+      "category": "wildlife",
+      "featured": false,
+      "camera": "OM System OM-1 Mark II",
+      "lens": "Olympus 300mm F4.0",
+      "focal": "300mm",
+      "shutter": "1/400",
+      "aperture": "f/4",
+      "iso": "4000",
+      "date": "17 Mar 2026"
+    },
+    {
       "filename": "Over-the-Shoulder.jpg",
       "title": "Over the Shoulder",
       "category": "wildlife",
@@ -455,32 +468,6 @@
       "aperture": "f/6.3",
       "iso": "1250",
       "date": "30 Dec 2025"
-    },
-    {
-      "filename": "Kestrel.jpg",
-      "title": "Kestrel",
-      "category": "wildlife",
-      "featured": false,
-      "camera": "OM System OM-5",
-      "lens": "OM 100-400mm F5.0-6.3",
-      "focal": "276mm",
-      "shutter": "1/1600",
-      "aperture": "f/6.3",
-      "iso": "1600",
-      "date": "27 Nov 2025"
-    },
-    {
-      "filename": "Golden-Grebe.jpg",
-      "title": "Golden Grebe",
-      "category": "wildlife",
-      "featured": false,
-      "camera": "OM System OM-5",
-      "lens": "OM 100-400mm F5.0-6.3",
-      "focal": "400mm",
-      "shutter": "1/1250",
-      "aperture": "f/6.3",
-      "iso": "250",
-      "date": "2 Feb 2025"
     },
     {
       "filename": "Blended-Sunrise.jpg",
