@@ -766,7 +766,11 @@
       "shutter": "1/2500",
       "aperture": "f/4",
       "iso": "400",
-      "date": "21 Nov 2026"
+      "date": "21 Nov 2026",
+      "categories": [
+        "shells",
+        "insects-and-small-things"
+      ]
     },
     {
       "filename": "shells-4.jpg",
@@ -1294,5 +1298,96 @@
       "label": "The Brecon Beacons",
       "hidden": true
     }
-  ]
+  ],
+  "category_order": {
+    "wildlife": [
+      "Over-the-Shoulder.jpg",
+      "Dawn-Chorus.jpg",
+      "Beautiful-Morning.jpg",
+      "Lone-Squirrel.jpg",
+      "Yum!.jpg",
+      "Through-the-Grass.jpg",
+      "godwit-rex.jpg",
+      "Golden-Gazelle.jpg",
+      "blackheath-crow.jpg",
+      "in-formation.jpg",
+      "crab-for-dinner.jpg",
+      "Last-Flight.jpg",
+      "Samburu-Zebra.jpg",
+      "barn-owl.jpg",
+      "Crescent Island Monkey.jpg",
+      "mandarin-mirror.jpg",
+      "Autumn-Mandarin.jpg",
+      "fox.jpg",
+      "Evening-Swans.jpg",
+      "Curious.jpg",
+      "Above-the-Trees.jpg",
+      "La-Palma-Lizard.jpg",
+      "Leopard.jpg",
+      "Evening-Cormorant.jpg",
+      "From-My-Window.jpg",
+      "Coot.jpg"
+    ],
+    "insects-and-small-things": [
+      "shells-3.jpg",
+      "Eyes.jpg",
+      "spotlight.jpg",
+      "Blue-Dragonfly.jpg",
+      "Head-On.jpg",
+      "iridescent-flight.jpg",
+      "spiderlings.jpg",
+      "ladybird.jpg",
+      "bug-eyed.jpg",
+      "Nectar.jpg",
+      "Buzzing-off.jpg",
+      "Damp-Start.jpg",
+      "Autumn-Glow.jpg"
+    ],
+    "landscape": [
+      "Blended-Sunrise.jpg",
+      "HMS-Belfast.jpg",
+      "Golden-Thames.jpg",
+      "Cold-Mountains.jpg",
+      "London.jpg",
+      "Cable-Car.jpg",
+      "Poon-Hill.jpg",
+      "Golden-Greenwich.jpg",
+      "Chamonix.jpg",
+      "Villeneuve's-Tree.jpg",
+      "abergavenny-or-balamory.jpg",
+      "Ladder-to-the-Sea.jpg",
+      "Lighthouse.jpg",
+      "The-Eye.jpg",
+      "Moody-Thames.jpg",
+      "Winter-Walk.jpg",
+      "Colourful-London.jpg"
+    ],
+    "shells": [
+      "shells-1.jpg",
+      "shells-2.jpg",
+      "shells-3.jpg",
+      "shells-4.jpg",
+      "shells-5.jpg",
+      "shells-6.jpg",
+      "shells-7.jpg",
+      "shells-8.jpg",
+      "shells-9.jpg"
+    ],
+    "the-brecon-beacons": [
+      "the-brecon-beacons-1.jpg",
+      "the-brecon-beacons-2.jpg",
+      "the-brecon-beacons-3.jpg",
+      "the-brecon-beacons-4.jpg",
+      "the-brecon-beacons-5.jpg",
+      "the-brecon-beacons-6.jpg",
+      "the-brecon-beacons-7.jpg",
+      "the-brecon-beacons-8.jpg",
+      "the-brecon-beacons-9.jpg",
+      "the-brecon-beacons-10.jpg",
+      "the-brecon-beacons-11.jpg",
+      "the-brecon-beacons-12.jpg",
+      "the-brecon-beacons-13.jpg",
+      "the-brecon-beacons-14.jpg"
+    ]
+  }
 }
