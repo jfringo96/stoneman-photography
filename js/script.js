@@ -93,7 +93,11 @@ document.addEventListener('DOMContentLoaded', function () {
             (content.categories || []).forEach(function (c) { if (c.hidden) hiddenCats[c.key] = true; });
             populateCategories((content.categories || []).filter(function (c) { return !c.hidden; }));
             if (content.portfolio && content.portfolio.length) {
-                var onPortfolio = content.portfolio.filter(function (p) { return !hiddenCats[p.category]; });
+                // A photo can sit in several categories: it shows on the
+                // Portfolio page if any one of them is a visible category.
+                var onPortfolio = content.portfolio.filter(function (p) {
+                    return photoCategories(p).some(function (k) { return !hiddenCats[k]; });
+                });
                 populatePhotoData(content.portfolio);
                 populatePortfolioGallery(onPortfolio);
                 populateFeaturedImages(content.portfolio, content.featured_images, onPortfolio);
@@ -169,7 +173,8 @@ function populatePortfolioGallery(portfolio) {
     portfolio.forEach(function (photo) {
         var item = document.createElement('div');
         item.className = 'gallery-item';
-        item.setAttribute('data-category', photo.category);
+        // Space-separated list: the photo shows under each of its categories.
+        item.setAttribute('data-category', photoCategories(photo).join(' '));
         // The thumbnail isn't requested yet: the gallery loads photos in small
         // batches, and only for the category on show (see GALLERY BATCH LOADING).
         // data-thumb keeps the address so the lightbox can open any photo.
@@ -183,6 +188,18 @@ function populatePortfolioGallery(portfolio) {
     });
 
     // Masonry is initialised from initInteractivity() after the default filter runs.
+}
+
+/* The category keys a photo belongs to. Photos saved before multi-category
+   support carry a single `category` string; newer ones carry `categories`. */
+function photoCategories(photo) {
+    if (photo && Array.isArray(photo.categories) && photo.categories.length) return photo.categories;
+    return photo && photo.category ? [photo.category] : [];
+}
+
+/* True if a gallery item's space-separated data-category includes `key`. */
+function itemInCategory(item, key) {
+    return (item.getAttribute('data-category') || '').split(' ').indexOf(key) !== -1;
 }
 
 /* Populate the three featured-item slots on index.html.
@@ -1163,9 +1180,7 @@ function initInteractivity() {
 
             // Loop through all gallery items and show/hide them
             galleryItems.forEach(function (item) {
-                var itemCategory = item.getAttribute('data-category');
-
-                if (itemCategory === filterCategory) {
+                if (itemInCategory(item, filterCategory)) {
                     item.classList.remove('hidden');
                 } else {
                     item.classList.add('hidden');
@@ -1193,8 +1208,7 @@ function initInteractivity() {
     if (activeFilter && galleryItems.length > 0) {
         var defaultCategory = activeFilter.getAttribute('data-category');
         galleryItems.forEach(function (item) {
-            var itemCategory = item.getAttribute('data-category');
-            if (itemCategory !== defaultCategory) {
+            if (!itemInCategory(item, defaultCategory)) {
                 item.classList.add('hidden');
             }
         });

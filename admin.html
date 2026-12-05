@@ -177,6 +177,11 @@
         .af-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; margin: 0.5rem 0; }
         .af-check input { width: auto; }
         .af-actions { display: flex; gap: 0.6rem; margin-top: 0.75rem; }
+        .af-hint { font-size: 0.72rem; color: var(--muted); }
+        .cat-checks { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .cat-check { display: inline-flex !important; align-items: center; gap: 0.4rem; margin: 0 !important; padding: 0.4rem 0.75rem; border: 1px solid var(--border); border-radius: 20px; cursor: pointer; font-size: 0.88rem !important; color: var(--text) !important; user-select: none; }
+        .cat-check input { width: auto; margin: 0; }
+        .cat-check.on { border-color: var(--accent); background: rgba(200, 180, 140, 0.12); }
 
         /* ---------- Hero panel ---------- */
         .hero-status { margin-bottom: 1rem; }
@@ -524,6 +529,6 @@
     <!-- EXIF reading + drag-to-reorder (loaded from CDN) -->
     <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
-    <script src="js/admin.js?v=30"></script>
+    <script src="js/admin.js?v=31"></script>
 </body>
 </html>
