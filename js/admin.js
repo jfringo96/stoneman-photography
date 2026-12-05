@@ -143,6 +143,29 @@ function setPhotoCatKeys(p, keys) {
 
 function photoInCat(p, key) { return photoCatKeys(p).indexOf(key) !== -1; }
 
+/* Each category has its OWN photo order, saved in content.json as
+   category_order: { key: [filename, ...] }, so moving a photo in one
+   category never moves it in another. A photo in the category but missing
+   from its list (just added, or newly ticked) goes first, in portfolio order;
+   a category with no list yet follows the portfolio order, which is how every
+   category was ordered before this existed. `filenames` is the master
+   portfolio order to draw members from. */
+function resolveCatOrder(key, filenames) {
+    var members = filenames.filter(function (fn) {
+        var p = state.byFilename[fn];
+        return p && photoInCat(p, key);
+    });
+    var isMember = {};
+    members.forEach(function (fn) { isMember[fn] = true; });
+    var listed = ((state.content.category_order || {})[key]) || [];
+    var seen = {};
+    var ordered = listed.filter(function (fn) {
+        if (!isMember[fn] || seen[fn]) return false;
+        seen[fn] = true; return true;
+    });
+    return members.filter(function (fn) { return !seen[fn]; }).concat(ordered);
+}
+
 /* True if an element's space-separated data-category includes key. */
 function elInCat(el, key) {
     return (el.getAttribute('data-category') || '').split(' ').indexOf(key) !== -1;
@@ -192,6 +215,8 @@ function migratePhotoCategory(oldKey, newKey) {
             setPhotoCatKeys(p, keys.map(function (k) { return k === oldKey ? newKey : k; }));
         }
     });
+    var orders = state.content.category_order;
+    if (orders && orders[oldKey]) { orders[newKey] = orders[oldKey]; delete orders[oldKey]; }
     ['blog', 'projects'].forEach(function (k) {
         (state.content[k] || []).forEach(function (item) {
             if (item.photo_category === oldKey) item.photo_category = newKey;
@@ -455,6 +480,10 @@ function renderActiveTab() {
 function renderPhotos() {
     var body = $('panelBody');
     var photos = state.content.portfolio || [];
+    // Master order of the whole library (new photos go on top). The list is
+    // re-sorted into each category's own order when that category is chosen.
+    photoView.master = photos.map(function (p) { return p.filename; });
+    photoView.shownCat = 'all';
 
     var rows = photos.map(function (p) {
         var isFeatured = state.featured.indexOf(p.filename) !== -1;
@@ -503,12 +532,14 @@ function renderPhotos() {
         '<p class="help arrange-help" id="arrangeHelp">Drag the photos into the order you want. This is laid out exactly like the ' +
             'Portfolio page: each photo goes into whichever column is shortest, so they read roughly left to right, top to bottom. ' +
             'Drop a photo onto another to take its place. Click "Save changes" when you\'re happy.</p>' +
+        '<p class="help" id="allHelp">Each category has its own order. Pick a category above to move its photos ' +
+            'around; moving a photo in one category doesn\'t move it in any other.</p>' +
         '<div class="photo-list" id="photoList">' + rows + '</div>' +
         '<div class="arrange-grid" id="arrangeGrid"></div>';
 
     // Drag-to-reorder
     if (typeof Sortable !== 'undefined') {
-        Sortable.create($('photoList'), { handle: '.drag', animation: 150 });
+        photoView.sortable = Sortable.create($('photoList'), { handle: '.drag', animation: 150 });
     }
 
     updateFeaturedCount();
@@ -533,8 +564,37 @@ function renderPhotos() {
 var photoView = {
     mode: 'list',      // 'list' | 'arrange'
     category: null,    // category key, or 'all' (list view only)
-    cols: 3            // columns to preview in Arrange (3 desktop, 2 tablet, 1 phone)
+    cols: 3,           // columns to preview in Arrange (3 desktop, 2 tablet, 1 phone)
+    master: [],        // filenames in master (portfolio) order
+    shownCat: 'all',   // the category whose order the list rows are currently in
+    sortable: null
 };
+
+/* Read the list's on-screen order back into the category it is showing. */
+function syncShownOrder() {
+    var cat = photoView.shownCat;
+    if (!cat || cat === 'all' || !$('photoList')) return;
+    var order = [];
+    document.querySelectorAll('#photoList .photo-row').forEach(function (row) {
+        if (elInCat(row, cat)) order.push(row.getAttribute('data-filename'));
+    });
+    if (!state.content.category_order) state.content.category_order = {};
+    state.content.category_order[cat] = order;
+}
+
+/* Re-sort the list rows into the order of `cat` (or master order for 'all'). */
+function sortListFor(cat) {
+    var list = $('photoList');
+    if (!list) return;
+    var byFn = {};
+    list.querySelectorAll('.photo-row').forEach(function (row) { byFn[row.getAttribute('data-filename')] = row; });
+    var present = photoView.master.filter(function (fn) { return byFn[fn]; });
+    var order = cat === 'all' ? present : resolveCatOrder(cat, present);
+    var placed = {};
+    order.forEach(function (fn) { list.appendChild(byFn[fn]); placed[fn] = true; });
+    present.forEach(function (fn) { if (!placed[fn]) list.appendChild(byFn[fn]); });
+    photoView.shownCat = cat;
+}
 
 function photoCategories() {
     return (state.content.categories || []).filter(function (c) { return c.key; });
@@ -584,6 +644,15 @@ function applyPhotoView() {
     var cats = photoCategories();
     // "All" isn't a view the live site has, so Arrange always shows one category.
     if (arrange && photoView.category === 'all' && cats.length) photoView.category = cats[0].key;
+
+    // Keep any reordering done in the category on show, then lay the list out
+    // in the chosen category's own order.
+    syncShownOrder();
+    sortListFor(photoView.category);
+    var all = photoView.category === 'all';
+    $('photoList').classList.toggle('no-reorder', all);
+    if (photoView.sortable) photoView.sortable.option('disabled', all);
+    $('allHelp').classList.toggle('hidden', !all || arrange);
 
     document.querySelectorAll('.view-btn').forEach(function (b) {
         b.classList.toggle('active', b.getAttribute('data-view') === photoView.mode);
@@ -717,17 +786,18 @@ function arrangeDropped(evt) {
     renderArrangeGrid();
 }
 
-/* Put this category's rows into the given order, keeping them in the same
-   slots of the full list so other categories are untouched. */
+/* Put this category's rows into the given order (the list is showing this
+   category, so its rows are the visible ones) and remember it as the
+   category's own order. Other categories are untouched. */
 function applyCategoryOrder(cat, order) {
     var list = $('photoList');
-    var rows = Array.prototype.slice.call(list.querySelectorAll('.photo-row'));
     var byFn = {};
-    rows.forEach(function (row) { byFn[row.getAttribute('data-filename')] = row; });
-    var next = 0;
-    rows.map(function (row) {
-        return elInCat(row, cat) ? byFn[order[next++]] : row;
-    }).forEach(function (row) { list.appendChild(row); });
+    list.querySelectorAll('.photo-row').forEach(function (row) { byFn[row.getAttribute('data-filename')] = row; });
+    order.forEach(function (fn) { if (byFn[fn]) list.appendChild(byFn[fn]); });
+    list.querySelectorAll('.photo-row').forEach(function (row) {
+        if (!elInCat(row, cat)) list.appendChild(row);
+    });
+    syncShownOrder();
 }
 
 function imgSrc(filename) {
@@ -864,18 +934,28 @@ var pendingDeletes = {};
    ---------------------------------------------------------- */
 
 function buildContentFromDOM() {
-    var rows = document.querySelectorAll('#photoList .photo-row');
-    var portfolio = [];
-    Array.prototype.forEach.call(rows, function (row) {
-        var fn = row.getAttribute('data-filename');
+    syncShownOrder();
+    var present = {};
+    document.querySelectorAll('#photoList .photo-row').forEach(function (row) {
+        present[row.getAttribute('data-filename')] = true;
+    });
+    // The master order only changes by adding or removing photos; the order
+    // you arrange is kept per category in category_order.
+    var master = photoView.master.filter(function (fn) { return present[fn] && state.byFilename[fn]; });
+    var portfolio = master.map(function (fn) {
         var photo = state.byFilename[fn];
-        if (photo) {
-            photo.featured = state.featured.indexOf(fn) !== -1;
-            portfolio.push(photo);
-        }
+        photo.featured = state.featured.indexOf(fn) !== -1;
+        return photo;
+    });
+    var orders = {};
+    (state.content.categories || []).forEach(function (c) {
+        if (!c.key) return;
+        var o = resolveCatOrder(c.key, master);
+        if (o.length) orders[c.key] = o;
     });
     var content = Object.assign({}, state.content);
     content.portfolio = portfolio;
+    content.category_order = orders;
     content.featured_images = state.featured.slice(0, MAX_FEATURED);
     return content;
 }
@@ -1276,6 +1356,7 @@ function removeCategory(i) {
             if (photoInCat(p, cat.key)) setPhotoCatKeys(p, photoCatKeys(p).filter(function (k) { return k !== cat.key; }));
         });
     }
+    if (cat.key && state.content.category_order) delete state.content.category_order[cat.key];
     state.content.categories.splice(i, 1);
     renderCategoriesPanel();
 }

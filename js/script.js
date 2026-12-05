@@ -100,6 +100,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 });
                 populatePhotoData(content.portfolio);
                 populatePortfolioGallery(onPortfolio);
+                galleryOrders = buildCategoryOrders(onPortfolio, content.category_order);
                 populateFeaturedImages(content.portfolio, content.featured_images, onPortfolio);
             }
             populateBlog(content.blog);
@@ -195,6 +196,49 @@ function populatePortfolioGallery(portfolio) {
 function photoCategories(photo) {
     if (photo && Array.isArray(photo.categories) && photo.categories.length) return photo.categories;
     return photo && photo.category ? [photo.category] : [];
+}
+
+/* Each category keeps its own photo order (content.category_order maps a
+   category key to filenames). A photo in a category but not in its list
+   (e.g. just added) goes first, in portfolio order; a category with no list
+   at all simply follows the portfolio order. */
+var galleryOrders = {};
+
+function categoryPhotoOrder(key, portfolio, lists) {
+    var members = portfolio.filter(function (p) { return photoCategories(p).indexOf(key) !== -1; })
+                           .map(function (p) { return p.filename; });
+    var listed = (lists && lists[key]) || [];
+    var isMember = {};
+    members.forEach(function (fn) { isMember[fn] = true; });
+    var seen = {};
+    var ordered = listed.filter(function (fn) {
+        if (!isMember[fn] || seen[fn]) return false;
+        seen[fn] = true; return true;
+    });
+    return members.filter(function (fn) { return !seen[fn]; }).concat(ordered);
+}
+
+function buildCategoryOrders(portfolio, lists) {
+    var keys = {}, out = {};
+    portfolio.forEach(function (p) { photoCategories(p).forEach(function (k) { keys[k] = true; }); });
+    Object.keys(keys).forEach(function (k) { out[k] = categoryPhotoOrder(k, portfolio, lists); });
+    return out;
+}
+
+/* Put the gallery items of `key` into that category's own order. Other
+   items keep their place after them (they are hidden anyway). */
+function orderGalleryFor(key) {
+    var gallery = document.querySelector('.masonry-gallery');
+    var order = galleryOrders[key];
+    if (!gallery || !order) return;
+    var byFn = {};
+    gallery.querySelectorAll('.gallery-item').forEach(function (item) {
+        byFn[(item.getAttribute('data-thumb') || '').replace('images/Thumb/', '')] = item;
+    });
+    order.forEach(function (fn) { if (byFn[fn]) gallery.appendChild(byFn[fn]); });
+    gallery.querySelectorAll('.gallery-item').forEach(function (item) {
+        if (!itemInCategory(item, key)) gallery.appendChild(item);
+    });
 }
 
 /* True if a gallery item's space-separated data-category includes `key`. */
@@ -1177,6 +1221,7 @@ function initInteractivity() {
 
             // Get the category to filter by (from the data-category attribute)
             var filterCategory = button.getAttribute('data-category');
+            orderGalleryFor(filterCategory);
 
             // Loop through all gallery items and show/hide them
             galleryItems.forEach(function (item) {
@@ -1207,6 +1252,7 @@ function initInteractivity() {
     var activeFilter = document.querySelector('.category-btn.active');
     if (activeFilter && galleryItems.length > 0) {
         var defaultCategory = activeFilter.getAttribute('data-category');
+        orderGalleryFor(defaultCategory);
         galleryItems.forEach(function (item) {
             if (!itemInCategory(item, defaultCategory)) {
                 item.classList.add('hidden');
