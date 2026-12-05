@@ -31,7 +31,7 @@ var THUMB_QUALITY  = 0.82;
 var BLOG_MAX_EDGE  = 1600;         // blog images are resized down to this
 var BLOG_QUALITY   = 0.85;
 var MAX_FEATURED   = 3;            // home page shows 3 featured photos
-var SCRIPT_VERSION = 25;           // script.js?v=N used by generated project pages —
+var SCRIPT_VERSION = 26;           // script.js?v=N used by generated project pages —
                                    // keep in step with the HTML pages when script.js changes
 
 
@@ -116,7 +116,7 @@ function ensureCategories() {
     var labels = { wildlife: 'Wildlife and Nature', landscape: 'Landscape and City' };
     var seen = {}, keys = [];
     (state.content.portfolio || []).forEach(function (p) {
-        if (p.category && !seen[p.category]) { seen[p.category] = true; keys.push(p.category); }
+        photoCatKeys(p).forEach(function (k) { if (!seen[k]) { seen[k] = true; keys.push(k); } });
     });
     if (!keys.length) keys = ['wildlife'];
     state.content.categories = keys.map(function (k) {
@@ -124,12 +124,78 @@ function ensureCategories() {
     });
 }
 
-/* <option> list for a category <select>, marking selectedKey. */
-function categoryOptions(selectedKey) {
-    return (state.content.categories || []).map(function (c) {
-        return '<option value="' + escapeHtml(c.key) + '"' +
-               (c.key === selectedKey ? ' selected' : '') + '>' + escapeHtml(c.label) + '</option>';
-    }).join('');
+/* The category keys a photo belongs to. A photo can be in several
+   categories: `category` holds the first and, when there is more than one,
+   `categories` holds the full list. Photos in one category keep the old
+   single `category` field only, so older data needs no conversion. */
+function photoCatKeys(p) {
+    if (p && Array.isArray(p.categories) && p.categories.length) return p.categories.slice();
+    return p && p.category ? [p.category] : [];
+}
+
+function setPhotoCatKeys(p, keys) {
+    var seen = {};
+    keys = keys.filter(function (k) { if (!k || seen[k]) return false; seen[k] = true; return true; });
+    p.category = keys[0] || '';
+    if (keys.length > 1) p.categories = keys;
+    else delete p.categories;
+}
+
+function photoInCat(p, key) { return photoCatKeys(p).indexOf(key) !== -1; }
+
+/* Each category has its OWN photo order, saved in content.json as
+   category_order: { key: [filename, ...] }, so moving a photo in one
+   category never moves it in another. A photo in the category but missing
+   from its list (just added, or newly ticked) goes first, in portfolio order;
+   a category with no list yet follows the portfolio order, which is how every
+   category was ordered before this existed. `filenames` is the master
+   portfolio order to draw members from. */
+function resolveCatOrder(key, filenames) {
+    var members = filenames.filter(function (fn) {
+        var p = state.byFilename[fn];
+        return p && photoInCat(p, key);
+    });
+    var isMember = {};
+    members.forEach(function (fn) { isMember[fn] = true; });
+    var listed = ((state.content.category_order || {})[key]) || [];
+    var seen = {};
+    var ordered = listed.filter(function (fn) {
+        if (!isMember[fn] || seen[fn]) return false;
+        seen[fn] = true; return true;
+    });
+    return members.filter(function (fn) { return !seen[fn]; }).concat(ordered);
+}
+
+/* True if an element's space-separated data-category includes key. */
+function elInCat(el, key) {
+    return (el.getAttribute('data-category') || '').split(' ').indexOf(key) !== -1;
+}
+
+/* Tick boxes for choosing one or more categories (photo add/edit forms). */
+function categoryChecks(id, selectedKeys) {
+    selectedKeys = selectedKeys || [];
+    return '<div class="af-row af-cats"><label>Categories <span class="af-hint">(tick all that apply)</span></label>' +
+        '<div class="cat-checks" id="' + id + '">' +
+        (state.content.categories || []).filter(function (c) { return c.key; }).map(function (c, i) {
+            var on = selectedKeys.length ? selectedKeys.indexOf(c.key) !== -1 : i === 0;
+            return '<label class="cat-check' + (on ? ' on' : '') + '"' +
+                   (c.hidden ? ' title="Not shown on the Portfolio page"' : '') + '>' +
+                   '<input type="checkbox" value="' + escapeHtml(c.key) + '"' + (on ? ' checked' : '') + '> ' +
+                   escapeHtml(c.label || c.key) + (c.hidden ? ' <span class="af-hint">(off Portfolio)</span>' : '') +
+                   '</label>';
+        }).join('') + '</div></div>';
+}
+
+function wireCategoryChecks(id) {
+    var box = $(id);
+    if (!box) return;
+    box.querySelectorAll('input').forEach(function (cb) {
+        cb.addEventListener('change', function () { cb.parentNode.classList.toggle('on', cb.checked); });
+    });
+}
+
+function readCategoryChecks(id) {
+    return Array.prototype.map.call($(id).querySelectorAll('input:checked'), function (cb) { return cb.value; });
 }
 
 /* Pick a category key not already in `used`. */
@@ -144,8 +210,13 @@ function uniqueKey(base, used) {
    that files its uploads there). */
 function migratePhotoCategory(oldKey, newKey) {
     (state.content.portfolio || []).forEach(function (p) {
-        if (p.category === oldKey) p.category = newKey;
+        var keys = photoCatKeys(p);
+        if (keys.indexOf(oldKey) !== -1) {
+            setPhotoCatKeys(p, keys.map(function (k) { return k === oldKey ? newKey : k; }));
+        }
     });
+    var orders = state.content.category_order;
+    if (orders && orders[oldKey]) { orders[newKey] = orders[oldKey]; delete orders[oldKey]; }
     ['blog', 'projects'].forEach(function (k) {
         (state.content[k] || []).forEach(function (item) {
             if (item.photo_category === oldKey) item.photo_category = newKey;
@@ -409,11 +480,15 @@ function renderActiveTab() {
 function renderPhotos() {
     var body = $('panelBody');
     var photos = state.content.portfolio || [];
+    // Master order of the whole library (new photos go on top). The list is
+    // re-sorted into each category's own order when that category is chosen.
+    photoView.master = photos.map(function (p) { return p.filename; });
+    photoView.shownCat = 'all';
 
     var rows = photos.map(function (p) {
         var isFeatured = state.featured.indexOf(p.filename) !== -1;
         return '' +
-        '<div class="photo-row" data-filename="' + escapeHtml(p.filename) + '" data-category="' + escapeHtml(p.category) + '">' +
+        '<div class="photo-row" data-filename="' + escapeHtml(p.filename) + '" data-category="' + escapeHtml(photoCatKeys(p).join(' ')) + '">' +
             '<span class="reorder">' +
                 '<button class="up" title="Move up" aria-label="Move up">▲</button>' +
                 '<button class="down" title="Move down" aria-label="Move down">▼</button>' +
@@ -422,7 +497,9 @@ function renderPhotos() {
             '<img src="' + imgSrc(p.filename) + '" alt="" loading="lazy">' +
             '<div class="photo-meta">' +
                 '<span class="photo-title">' + escapeHtml(p.title) + '</span>' +
-                '<span class="badge ' + escapeHtml(p.category) + '">' + escapeHtml(p.category) + '</span>' +
+                photoCatKeys(p).map(function (k) {
+                    return '<span class="badge ' + escapeHtml(k) + '">' + escapeHtml(k) + '</span>';
+                }).join('') +
             '</div>' +
             '<button class="star ' + (isFeatured ? 'active' : '') + '" title="Show on home page">★</button>' +
             '<button class="photo-edit" title="Edit photo info">Edit</button>' +
@@ -455,12 +532,14 @@ function renderPhotos() {
         '<p class="help arrange-help" id="arrangeHelp">Drag the photos into the order you want. This is laid out exactly like the ' +
             'Portfolio page: each photo goes into whichever column is shortest, so they read roughly left to right, top to bottom. ' +
             'Drop a photo onto another to take its place. Click "Save changes" when you\'re happy.</p>' +
+        '<p class="help" id="allHelp">Each category has its own order. Pick a category above to move its photos ' +
+            'around; moving a photo in one category doesn\'t move it in any other.</p>' +
         '<div class="photo-list" id="photoList">' + rows + '</div>' +
         '<div class="arrange-grid" id="arrangeGrid"></div>';
 
     // Drag-to-reorder
     if (typeof Sortable !== 'undefined') {
-        Sortable.create($('photoList'), { handle: '.drag', animation: 150 });
+        photoView.sortable = Sortable.create($('photoList'), { handle: '.drag', animation: 150 });
     }
 
     updateFeaturedCount();
@@ -485,8 +564,37 @@ function renderPhotos() {
 var photoView = {
     mode: 'list',      // 'list' | 'arrange'
     category: null,    // category key, or 'all' (list view only)
-    cols: 3            // columns to preview in Arrange (3 desktop, 2 tablet, 1 phone)
+    cols: 3,           // columns to preview in Arrange (3 desktop, 2 tablet, 1 phone)
+    master: [],        // filenames in master (portfolio) order
+    shownCat: 'all',   // the category whose order the list rows are currently in
+    sortable: null
 };
+
+/* Read the list's on-screen order back into the category it is showing. */
+function syncShownOrder() {
+    var cat = photoView.shownCat;
+    if (!cat || cat === 'all' || !$('photoList')) return;
+    var order = [];
+    document.querySelectorAll('#photoList .photo-row').forEach(function (row) {
+        if (elInCat(row, cat)) order.push(row.getAttribute('data-filename'));
+    });
+    if (!state.content.category_order) state.content.category_order = {};
+    state.content.category_order[cat] = order;
+}
+
+/* Re-sort the list rows into the order of `cat` (or master order for 'all'). */
+function sortListFor(cat) {
+    var list = $('photoList');
+    if (!list) return;
+    var byFn = {};
+    list.querySelectorAll('.photo-row').forEach(function (row) { byFn[row.getAttribute('data-filename')] = row; });
+    var present = photoView.master.filter(function (fn) { return byFn[fn]; });
+    var order = cat === 'all' ? present : resolveCatOrder(cat, present);
+    var placed = {};
+    order.forEach(function (fn) { list.appendChild(byFn[fn]); placed[fn] = true; });
+    present.forEach(function (fn) { if (!placed[fn]) list.appendChild(byFn[fn]); });
+    photoView.shownCat = cat;
+}
 
 function photoCategories() {
     return (state.content.categories || []).filter(function (c) { return c.key; });
@@ -537,6 +645,15 @@ function applyPhotoView() {
     // "All" isn't a view the live site has, so Arrange always shows one category.
     if (arrange && photoView.category === 'all' && cats.length) photoView.category = cats[0].key;
 
+    // Keep any reordering done in the category on show, then lay the list out
+    // in the chosen category's own order.
+    syncShownOrder();
+    sortListFor(photoView.category);
+    var all = photoView.category === 'all';
+    $('photoList').classList.toggle('no-reorder', all);
+    if (photoView.sortable) photoView.sortable.option('disabled', all);
+    $('allHelp').classList.toggle('hidden', !all || arrange);
+
     document.querySelectorAll('.view-btn').forEach(function (b) {
         b.classList.toggle('active', b.getAttribute('data-view') === photoView.mode);
     });
@@ -556,7 +673,7 @@ function applyPhotoView() {
 
     // Filter the list rows to the chosen category.
     document.querySelectorAll('#photoList .photo-row').forEach(function (row) {
-        var show = photoView.category === 'all' || row.getAttribute('data-category') === photoView.category;
+        var show = photoView.category === 'all' || elInCat(row, photoView.category);
         row.classList.toggle('hidden', !show);
     });
 
@@ -567,7 +684,7 @@ function applyPhotoView() {
 function categoryOrder(cat) {
     var out = [];
     document.querySelectorAll('#photoList .photo-row').forEach(function (row) {
-        if (row.getAttribute('data-category') === cat) out.push(row.getAttribute('data-filename'));
+        if (elInCat(row, cat)) out.push(row.getAttribute('data-filename'));
     });
     return out;
 }
@@ -669,17 +786,18 @@ function arrangeDropped(evt) {
     renderArrangeGrid();
 }
 
-/* Put this category's rows into the given order, keeping them in the same
-   slots of the full list so other categories are untouched. */
+/* Put this category's rows into the given order (the list is showing this
+   category, so its rows are the visible ones) and remember it as the
+   category's own order. Other categories are untouched. */
 function applyCategoryOrder(cat, order) {
     var list = $('photoList');
-    var rows = Array.prototype.slice.call(list.querySelectorAll('.photo-row'));
     var byFn = {};
-    rows.forEach(function (row) { byFn[row.getAttribute('data-filename')] = row; });
-    var next = 0;
-    rows.map(function (row) {
-        return row.getAttribute('data-category') === cat ? byFn[order[next++]] : row;
-    }).forEach(function (row) { list.appendChild(row); });
+    list.querySelectorAll('.photo-row').forEach(function (row) { byFn[row.getAttribute('data-filename')] = row; });
+    order.forEach(function (fn) { if (byFn[fn]) list.appendChild(byFn[fn]); });
+    list.querySelectorAll('.photo-row').forEach(function (row) {
+        if (!elInCat(row, cat)) list.appendChild(row);
+    });
+    syncShownOrder();
 }
 
 function imgSrc(filename) {
@@ -816,18 +934,28 @@ var pendingDeletes = {};
    ---------------------------------------------------------- */
 
 function buildContentFromDOM() {
-    var rows = document.querySelectorAll('#photoList .photo-row');
-    var portfolio = [];
-    Array.prototype.forEach.call(rows, function (row) {
-        var fn = row.getAttribute('data-filename');
+    syncShownOrder();
+    var present = {};
+    document.querySelectorAll('#photoList .photo-row').forEach(function (row) {
+        present[row.getAttribute('data-filename')] = true;
+    });
+    // The master order only changes by adding or removing photos; the order
+    // you arrange is kept per category in category_order.
+    var master = photoView.master.filter(function (fn) { return present[fn] && state.byFilename[fn]; });
+    var portfolio = master.map(function (fn) {
         var photo = state.byFilename[fn];
-        if (photo) {
-            photo.featured = state.featured.indexOf(fn) !== -1;
-            portfolio.push(photo);
-        }
+        photo.featured = state.featured.indexOf(fn) !== -1;
+        return photo;
+    });
+    var orders = {};
+    (state.content.categories || []).forEach(function (c) {
+        if (!c.key) return;
+        var o = resolveCatOrder(c.key, master);
+        if (o.length) orders[c.key] = o;
     });
     var content = Object.assign({}, state.content);
     content.portfolio = portfolio;
+    content.category_order = orders;
     content.featured_images = state.featured.slice(0, MAX_FEATURED);
     return content;
 }
@@ -893,8 +1021,6 @@ function toggleAddForm() {
             '<div class="af-preview" id="afPreview"></div>' +
             '<div class="af-grid">' +
                 field('afTitle', 'Title', 'text') +
-                '<div class="af-field"><label for="afCategory">Category</label>' +
-                    '<select id="afCategory">' + categoryOptions() + '</select></div>' +
                 listField('afCamera', 'Camera', cameras) +
                 listField('afLens', 'Lens', lenses) +
                 field('afFocal', 'Focal length', 'text') +
@@ -903,6 +1029,7 @@ function toggleAddForm() {
                 field('afIso', 'ISO', 'text') +
                 field('afDate', 'Date', 'text') +
             '</div>' +
+            categoryChecks('afCats') +
             '<label class="af-check"><input type="checkbox" id="afFeatured"> Show on home page (featured)</label>' +
             '<div class="af-actions">' +
                 '<button id="afSubmit">Add photo &amp; save</button>' +
@@ -912,6 +1039,7 @@ function toggleAddForm() {
         '</div>';
 
     $('afFile').addEventListener('change', onAddFileChosen);
+    wireCategoryChecks('afCats');
     $('afSubmit').addEventListener('click', submitAddPhoto);
     $('afCancel').addEventListener('click', toggleAddForm);
 }
@@ -976,7 +1104,8 @@ function submitAddPhoto() {
     var title = $('afTitle').value.trim();
     if (!title) { showStatus(status, 'Please give the photo a title.', 'error'); return; }
 
-    var category = $('afCategory').value;
+    var cats = readCategoryChecks('afCats');
+    if (!cats.length) { showStatus(status, 'Please tick at least one category.', 'error'); return; }
     var featured = $('afFeatured').checked;
     var filename = uniqueFilename(slugify(title), '.jpg', state.byFilename);
 
@@ -997,12 +1126,13 @@ function submitAddPhoto() {
             // any pending reorder/removal/featured changes.
             var content = buildContentFromDOM();
             var newPhoto = {
-                filename: filename, title: title, category: category, featured: featured,
+                filename: filename, title: title, category: cats[0], featured: featured,
                 camera: $('afCamera').value.trim(), lens: $('afLens').value.trim(),
                 focal: $('afFocal').value.trim(), shutter: $('afShutter').value.trim(),
                 aperture: $('afAperture').value.trim(), iso: $('afIso').value.trim(),
                 date: $('afDate').value.trim()
             };
+            setPhotoCatKeys(newPhoto, cats);
             content.portfolio.unshift(newPhoto);
             if (featured && content.featured_images.length < MAX_FEATURED) {
                 content.featured_images.push(filename);
@@ -1055,8 +1185,6 @@ function openPhotoEdit(filename) {
             '<h3 class="edit-head">Edit “' + escapeHtml(p.title) + '”</h3>' +
             '<div class="af-grid">' +
                 fieldV('epTitle', 'Title', p.title) +
-                '<div class="af-field"><label for="epCategory">Category</label>' +
-                    '<select id="epCategory">' + categoryOptions(p.category) + '</select></div>' +
                 listFieldV('epCamera', 'Camera', cameras, p.camera) +
                 listFieldV('epLens', 'Lens', lenses, p.lens) +
                 fieldV('epFocal', 'Focal length', p.focal) +
@@ -1065,6 +1193,7 @@ function openPhotoEdit(filename) {
                 fieldV('epIso', 'ISO', p.iso) +
                 fieldV('epDate', 'Date', p.date) +
             '</div>' +
+            categoryChecks('epCats', photoCatKeys(p)) +
             '<div class="af-actions">' +
                 '<button id="epSave">Save changes</button>' +
                 '<button class="secondary" id="epCancel">Cancel</button>' +
@@ -1072,6 +1201,7 @@ function openPhotoEdit(filename) {
             '<div class="status hidden" id="epStatus"></div>' +
         '</div>';
 
+    wireCategoryChecks('epCats');
     $('epSave').addEventListener('click', function () { submitPhotoEdit(filename); });
     $('epCancel').addEventListener('click', function () { $('addFormHolder').innerHTML = ''; });
     $('addFormHolder').scrollIntoView({ block: 'nearest' });
@@ -1083,9 +1213,16 @@ function submitPhotoEdit(filename) {
     var status = $('epStatus');
     var title = $('epTitle').value.trim();
     if (!title) { showStatus(status, 'Title cannot be empty.', 'error'); return; }
+    var cats = readCategoryChecks('epCats');
+    if (!cats.length) { showStatus(status, 'Please tick at least one category.', 'error'); return; }
+
+    // Keep the photo's existing categories in their order; newly ticked ones go after.
+    var had = photoCatKeys(p);
+    cats = had.filter(function (k) { return cats.indexOf(k) !== -1; })
+              .concat(cats.filter(function (k) { return had.indexOf(k) === -1; }));
 
     p.title    = title;
-    p.category = $('epCategory').value;
+    setPhotoCatKeys(p, cats);
     p.camera   = $('epCamera').value.trim();
     p.lens     = $('epLens').value.trim();
     p.focal    = $('epFocal').value.trim();
@@ -1122,7 +1259,15 @@ function submitPhotoEdit(filename) {
 function catFlash(msg, type) { var el = $('catStatus'); if (el) showStatus(el, msg, type); }
 
 function categoryUsageCount(key) {
-    return (state.content.portfolio || []).filter(function (p) { return p.category === key; }).length;
+    return (state.content.portfolio || []).filter(function (p) { return photoInCat(p, key); }).length;
+}
+
+/* Photos whose ONLY category is key (removing the category would orphan them). */
+function categoryOnlyCount(key) {
+    return (state.content.portfolio || []).filter(function (p) {
+        var keys = photoCatKeys(p);
+        return keys.length === 1 && keys[0] === key;
+    }).length;
 }
 
 function loadCategoriesPanel() { ensureCategories(); renderCategoriesPanel(); }
@@ -1153,7 +1298,8 @@ function renderCategoriesPanel() {
         '</div>' +
         '<div class="cat-list">' + rows + '</div>' +
         '<p class="help">These are the filter buttons on the Portfolio page. Rename by typing; drag order sets ' +
-        'button order (the first is shown by default). A category can only be removed once it has no photos in it.</p>' +
+        'button order (the first is shown by default). A photo can be in several categories and shows under each one. ' +
+        'A category can only be removed once none of its photos rely on it as their only category.</p>' +
         '<p class="help">Photos uploaded inside a project get a category named after that project, and photos ' +
         'uploaded inside any blog post go into one shared “Blog” category. Both start with “On Portfolio” ' +
         'unticked, so they stay off the Portfolio page. Tick it to show them there.</p>';
@@ -1198,12 +1344,19 @@ function moveCategory(i, dir) {
 function removeCategory(i) {
     syncCategoryInputs();
     var cat = state.content.categories[i];
-    var count = cat.key ? categoryUsageCount(cat.key) : 0;
+    var count = cat.key ? categoryOnlyCount(cat.key) : 0;
     if (count > 0) {
-        catFlash('“' + (cat.label || 'This category') + '” still has ' + count +
-                 ' photo' + (count === 1 ? '' : 's') + '. Move them to another category first (edit each photo).', 'error');
+        catFlash('“' + (cat.label || 'This category') + '” is the only category for ' + count +
+                 ' photo' + (count === 1 ? '' : 's') + '. Give them another category first (edit each photo).', 'error');
         return;
     }
+    // Photos that are also in other categories just drop this one.
+    if (cat.key) {
+        (state.content.portfolio || []).forEach(function (p) {
+            if (photoInCat(p, cat.key)) setPhotoCatKeys(p, photoCatKeys(p).filter(function (k) { return k !== cat.key; }));
+        });
+    }
+    if (cat.key && state.content.category_order) delete state.content.category_order[cat.key];
     state.content.categories.splice(i, 1);
     renderCategoriesPanel();
 }
@@ -3767,7 +3920,7 @@ function openLibraryPicker(onPick, extras, keepOpen) {
     var photos = state.content.portfolio || [];
     // Only offer categories that actually have photos in them.
     var cats = (state.content.categories || []).filter(function (c) {
-        return c.key && photos.some(function (p) { return p.category === c.key; });
+        return c.key && photos.some(function (p) { return photoInCat(p, c.key); });
     });
     if (libFilter !== 'all' && !cats.some(function (c) { return c.key === libFilter; })) libFilter = 'all';
 
@@ -3790,7 +3943,7 @@ function openLibraryPicker(onPick, extras, keepOpen) {
         '<div class="cat-filter lib-filter">' + filterBtns + '</div>' +
         '<div class="lib-grid" id="libGrid">' +
             photos.map(function (p) {
-                return '<button class="lib-item" data-fn="' + escapeHtml(p.filename) + '" data-category="' + escapeHtml(p.category || '') + '">' +
+                return '<button class="lib-item" data-fn="' + escapeHtml(p.filename) + '" data-category="' + escapeHtml(photoCatKeys(p).join(' ')) + '">' +
                        '<img src="' + imgSrc(p.filename) + '" alt="" loading="lazy">' +
                        '<span>' + escapeHtml(p.title) + '</span></button>';
             }).join('') +
@@ -3802,7 +3955,7 @@ function openLibraryPicker(onPick, extras, keepOpen) {
             b.classList.toggle('active', b.getAttribute('data-cat') === libFilter);
         });
         $('libGrid').querySelectorAll('.lib-item').forEach(function (it) {
-            it.classList.toggle('hidden', libFilter !== 'all' && it.getAttribute('data-category') !== libFilter);
+            it.classList.toggle('hidden', libFilter !== 'all' && !elInCat(it, libFilter));
         });
         $('libGrid').scrollTop = 0;
     }
