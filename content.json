@@ -1051,7 +1051,7 @@
     },
     {
       "filename": "abergavenny-the-brecon-beacons-1.jpg",
-      "title": "Abergavenny & The Brecon Beacons 1",
+      "title": "Ram",
       "category": "the-brecon-beacons",
       "featured": false,
       "camera": "OM System OM-1 Mark II",
@@ -1409,6 +1409,7 @@
       "shells-9.jpg"
     ],
     "the-brecon-beacons": [
+      "abergavenny-the-brecon-beacons-1.jpg",
       "the-brecon-beacons-1.jpg",
       "the-brecon-beacons-2.jpg",
       "the-brecon-beacons-3.jpg",
