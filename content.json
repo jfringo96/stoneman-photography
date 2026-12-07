@@ -1048,6 +1048,19 @@
       "aperture": "f/4",
       "iso": "200",
       "date": "21 Nov 2026"
+    },
+    {
+      "filename": "abergavenny-the-brecon-beacons-1.jpg",
+      "title": "Abergavenny & The Brecon Beacons 1",
+      "category": "the-brecon-beacons",
+      "featured": false,
+      "camera": "OM System OM-1 Mark II",
+      "lens": "Olympus 300mm F4.0",
+      "focal": "300mm",
+      "shutter": "1/2000",
+      "aperture": "f/4",
+      "iso": "1250",
+      "date": "6 Sep 2026"
     }
   ],
   "blog": [],
@@ -1286,6 +1299,13 @@
           ],
           "crop": "landscape",
           "fit": "contain",
+          "newRow": true
+        },
+        {
+          "type": "image",
+          "w": 6,
+          "pw": 12,
+          "src": "images/Thumb/abergavenny-the-brecon-beacons-1.jpg",
           "newRow": true
         }
       ],
