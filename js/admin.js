@@ -4881,6 +4881,7 @@ function buildProjectPage(proj) {
 '                <li><a href="projects.html">Projects</a></li>\n' +
 '                <li><a href="blog.html">Blog</a></li>\n' +
 '                <li><a href="about.html">About</a></li>\n' +
+'                <li><a href="prints.html">Prints</a></li>\n' +
 '                <li><a href="contact.html">Contact</a></li>\n' +
 '            </ul>\n' +
 '        </div>\n' +
